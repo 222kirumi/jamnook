@@ -15,22 +15,32 @@ import { tracks, TRACK_SECONDS } from './data/tracks'
 import { themes } from './data/themes'
 import { colors } from './data/colors'
 import { INITIAL_NOTES } from './data/initial'
+import usePersistentState from './hooks/usePersistentState'
 
 export default function App() {
   // ---- All shared state lives here and is passed down as props (lifting state up) ----
   const [showSplash, setShowSplash] = useState(true)
-  const [notes, setNotes] = useState(INITIAL_NOTES)   // every note and list on the board
-  const [made, setMade] = useState(INITIAL_NOTES.length) // how many were ever made (picks the next color)
+  // These three are SAVED in the browser, so they are still there when you come back
+  const [notes, setNotes] = usePersistentState('jamnook-notes', INITIAL_NOTES) // every note and list on the board
+  const [made, setMade] = usePersistentState('jamnook-made', INITIAL_NOTES.length) // how many were ever made (picks the next color)
   const [openId, setOpenId] = useState(null)          // which note is open full screen (null = the board)
   const [menuOpen, setMenuOpen] = useState(false)     // the "new note / new list" menu
   const [musicOpen, setMusicOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [themeId, setThemeId] = useState('default')
-  const [player, setPlayer] = useState({ current: 0, playing: false, elapsed: 0 })
+  const [themeId, setThemeId] = usePersistentState('jamnook-theme', 'default')
+  // Only the last chosen song is remembered; music always starts paused
+  const [player, setPlayer] = useState(() => {
+    const saved = Number(localStorage.getItem('jamnook-track'))
+    return { current: saved >= 0 && saved < tracks.length ? saved : 0, playing: false, elapsed: 0 }
+  })
 
-  const theme = themes.find((t) => t.id === themeId)
+  const theme = themes.find((t) => t.id === themeId) || themes[0]
   const openNote = notes.find((n) => n.id === openId)
   const editing = Boolean(openNote)
+
+  useEffect(() => {
+    localStorage.setItem('jamnook-track', String(player.current))
+  }, [player.current])
 
   // Every second while playing: move the progress bar, and go to the next song at the end
   useEffect(() => {

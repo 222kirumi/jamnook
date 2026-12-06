@@ -1,13 +1,28 @@
 import { useState } from 'react'
-import { BsFonts, BsCaretLeftFill, BsTrashFill } from 'react-icons/bs'
+import { BsFonts, BsCaretLeftFill, BsTrashFill, BsTypeBold, BsTypeItalic, BsTypeUnderline } from 'react-icons/bs'
 import { fonts } from '../data/fonts'
 import { getColor } from '../data/colors'
 import ColorPicker from './ColorPicker'
 
-// Full-screen text note: title, body, font, color and delete
+// CUSTOMIZE: text size limits and how much one click of A- / A+ changes it (in px)
+const MIN_SIZE = 12
+const MAX_SIZE = 48
+const STEP = 2
+const DEFAULT_SIZE = 18
+
+// Full-screen text note: title, body, font, bold / italic / underline, size, color and delete
 export default function NoteEditor({ note, onChange, onDelete, onBack }) {
   const [fontOpen, setFontOpen] = useState(false)
   const c = getColor(note.color)
+
+  // Older notes may not have these yet, so use a default
+  const bold = note.bold ?? false
+  const italic = note.italic ?? false
+  const underline = note.underline ?? false
+  const size = note.size ?? DEFAULT_SIZE
+
+  const tool = (on) => `grid h-8 w-8 place-items-center rounded border border-black/10 text-lg ${on ? 'bg-black/25' : 'bg-white/50'}`
+  const sizeBtn = 'h-8 rounded border border-black/10 bg-white/50 px-2 text-sm'
 
   return (
     <div className="flex h-full p-2">
@@ -21,15 +36,36 @@ export default function NoteEditor({ note, onChange, onDelete, onBack }) {
           <button onClick={onBack} aria-label="Back to the board"><BsCaretLeftFill /></button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+        {/* Toolbar: color, bold / italic / underline, text size, delete */}
+        <div className="flex flex-wrap items-center gap-3 py-2">
           <ColorPicker value={note.color} onChange={(color) => onChange({ color })} />
-          <button onClick={onDelete} className="flex items-center gap-1 rounded-full bg-white/50 px-3 py-1 text-sm">
+
+          <div className="flex items-center gap-1" role="group" aria-label="Text style">
+            <button onClick={() => onChange({ bold: !bold })} aria-pressed={bold} aria-label="Bold" className={tool(bold)}><BsTypeBold /></button>
+            <button onClick={() => onChange({ italic: !italic })} aria-pressed={italic} aria-label="Italic" className={tool(italic)}><BsTypeItalic /></button>
+            <button onClick={() => onChange({ underline: !underline })} aria-pressed={underline} aria-label="Underline" className={tool(underline)}><BsTypeUnderline /></button>
+          </div>
+
+          <div className="flex items-center gap-1" role="group" aria-label="Text size">
+            <button onClick={() => onChange({ size: Math.max(MIN_SIZE, size - STEP) })} aria-label="Smaller text" className={sizeBtn}>A&minus;</button>
+            <span className="w-12 text-center text-sm">{size}px</span>
+            <button onClick={() => onChange({ size: Math.min(MAX_SIZE, size + STEP) })} aria-label="Bigger text" className={sizeBtn}>A+</button>
+          </div>
+
+          <button onClick={onDelete} className="ml-auto flex items-center gap-1 rounded-full bg-white/50 px-3 py-1 text-sm">
             <BsTrashFill /> Delete
           </button>
         </div>
 
         <textarea value={note.body} onChange={(e) => onChange({ body: e.target.value })} aria-label="Note text"
-          placeholder="Start typing..." className="flex-1 resize-none bg-transparent py-1 text-base leading-7 outline-none md:text-lg" />
+          placeholder="Start typing..." className="flex-1 resize-none bg-transparent py-1 outline-none"
+          style={{
+            fontSize: size,
+            lineHeight: 1.7,
+            fontWeight: bold ? 700 : 400,
+            fontStyle: italic ? 'italic' : 'normal',
+            textDecoration: underline ? 'underline' : 'none',
+          }} />
       </section>
 
       {fontOpen && (
